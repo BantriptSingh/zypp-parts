@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>ZYPP · Hub Okhla</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css?v=20261201" />
+  </head>
+  <body>
+    <header class="app-header">
+      <button type="button" id="header-home-btn" class="header-brand">ZYPP · Hub Okhla</button>
+      <span id="header-operator" class="header-operator">Afzal Husain Ansari</span>
+    </header>
+
+    <main id="app-root" class="app-main">
+      <div id="conn-banner" class="conn-banner hidden" role="alert">
+        Not connected – set API_URL in config.js
+      </div>
+      <div id="screen-container"></div>
+    </main>
+
+    <div id="sheet-root"></div>
+    <div id="scanner-root"></div>
+    <div id="toast-root" class="toast hidden" role="status"></div>
+
+    <script
+      src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
+      integrity="sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+"
+      crossorigin="anonymous"
+    ></script>
+    <script src="./config.js?v=20261202"></script>
+    <script src="./locations.js?v=20261202"></script>
+    <script src="./app.js?v=20261202"></script>
+  </body>
+</html>
