@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZYPP Hub Okhla — Printable QR Tray Labels (189 Bins)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #f6f7f9;
+        color: #111827;
+      }
+
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: #111827;
+        color: #ffffff;
+        padding: 14px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .toolbar-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .toolbar select,
+      .toolbar input {
+        height: 40px;
+        border-radius: 8px;
+        border: 1px solid #374151;
+        background: #1f2937;
+        color: #ffffff;
+        padding: 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .print-btn {
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 8px;
+        border: 0;
+        background: #12805c;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .print-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .safety-error {
+        margin: 20px auto;
+        max-width: 780px;
+        background: #d92d20;
+        color: #ffffff;
+        padding: 18px 20px;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .pages-wrap {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .a4-page {
+        width: 210mm;
+        min-height: 297mm;
+        background: #ffffff;
+        padding: 8mm;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(5, 54mm);
+        gap: 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .a4-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .label-cell {
+        border: 0.5pt dashed #9ca3af;
+        padding: 4mm;
+        display: flex;
+        align-items: center;
+        gap: 4mm;
+        overflow: hidden;
+      }
+
+      .qr-box {
+        width: 36mm;
+        height: 36mm;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .qr-box svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      .label-info {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        gap: 1.5mm;
+      }
+
+      .label-bin {
+        font-size: 16pt;
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        color: #111827;
+        word-break: break-word;
+      }
+
+      .label-name {
+        font-size: 10.5pt;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #111827;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .label-meta {
+        font-size: 8.5pt;
+        font-weight: 600;
+        line-height: 1.3;
+        color: #4b5563;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media print {
+        body {
+          background: #ffffff;
+        }
+        .toolbar {
+          display: none !important;
+        }
+        .pages-wrap {
+          padding: 0;
+          gap: 0;
+        }
+        .a4-page {
+          box-shadow: none;
+          margin: 0;
+        }
+        body.print-blocked .pages-wrap {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <div>
+        <strong>ZYPP · Hub Okhla QR Labels</strong>
+        <div id="base-url-preview" style="font-size:12px;opacity:0.8;"></div>
+      </div>
+      <div class="toolbar-controls">
+        <select id="mode-select" aria-label="Print mode">
+          <option value="all">All 215 locations</option>
+          <option value="range">Range</option>
+          <option value="single">Single location</option>
+        </select>
+        <input id="from-input" type="text" value="A-1.1" placeholder="From (e.g. A-9.1)" class="hidden" aria-label="From location" />
+        <input id="to-input" type="text" value="RACK-1-1.13" placeholder="To (e.g. F-9)" class="hidden" aria-label="To location" />
+        <input id="single-input" type="text" value="A-9.2" placeholder="A-9.2" class="hidden" aria-label="Single location" />
+        <button type="button" id="apply-btn" class="print-btn" style="background:#374151;">Apply</button>
+        <button type="button" id="print-btn" class="print-btn">Print A4 Labels</button>
+      </div>
+    </div>
+
+    <div id="safety-error" class="safety-error hidden" role="alert">
+      Set your real GitHub Pages URL in config.js before printing labels
+    </div>
+
+    <div id="pages-wrap" class="pages-wrap"></div>
+
+    <script
+      src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"
+      integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"
+      crossorigin="anonymous"
+    ></script>
+    <script src="./config.js?v=20261202"></script>
+    <script src="./locations.js?v=20261202"></script>
+    <script>
+      (function () {
+        function familyRank(code) {
+          var c = String(code || '').toUpperCase();
+          if (c.indexOf('RACK') === 0) return 10;
+          if (c.indexOf('BATT-ROOM') === 0) return 5;
+          if (c.indexOf('BACK-SIDE') === 0) return 4;
+          if (c.indexOf('ALH') === 0) return 2;
+          if (c.indexOf('AL') === 0) return 1;
+          if (c.indexOf('A') === 0) return 0;
+          if (c.indexOf('B') === 0) return 3;
+          if (c.indexOf('C') === 0) return 6;
+          if (c.indexOf('D') === 0) return 7;
+          if (c.indexOf('E') === 0) return 8;
+          if (c.indexOf('F') === 0) return 9;
+          return 99;
+        }
+
+        function compareLocations(a, b) {
+          var ra = familyRank(a);
+          var rb = familyRank(b);
+          if (ra !== rb) return ra - rb;
+          var pa = String(a).toUpperCase().split(/(\d+)/).filter(Boolean);
+          var pb = String(b).toUpperCase().split(/(\d+)/).filter(Boolean);
+          var n = Math.max(pa.length, pb.length);
+          for (var i = 0; i < n; i++) {
+            if (i >= pa.length) return -1;
+            if (i >= pb.length) return 1;
+            var da = /^\d+$/.test(pa[i]);
+            var db = /^\d+$/.test(pb[i]);
+            if (da && db) {
+              var diff = parseInt(pa[i], 10) - parseInt(pb[i], 10);
+              if (diff) return diff;
+            } else if (pa[i] !== pb[i]) {
+              return pa[i] < pb[i] ? -1 : 1;
+            }
+          }
+          return 0;
+        }
+
+        var PARTS = (window.ZYPP_LOCATIONS || []).map(function (part) {
+          return [part.location_code, part.part_name, part.product, String(part.part_id), part.ref_code];
+        }).sort(function (a, b) { return compareLocations(a[0], b[0]); });
+
+        var cfg = window.ZYPP_CONFIG || {};
+        var baseUrl = String(cfg.BASE_URL || '').trim();
+        var isPlaceholder = !baseUrl || baseUrl.indexOf('YOUR-GITHUB-USERNAME') !== -1;
+
+        var safetyBanner = document.getElementById('safety-error');
+        var printBtn = document.getElementById('print-btn');
+        var basePreview = document.getElementById('base-url-preview');
+        var modeSelect = document.getElementById('mode-select');
+        var fromInput = document.getElementById('from-input');
+        var toInput = document.getElementById('to-input');
+        var singleInput = document.getElementById('single-input');
+        var pagesWrap = document.getElementById('pages-wrap');
+
+        basePreview.textContent = baseUrl || 'BASE_URL not configured';
+
+        if (isPlaceholder) {
+          safetyBanner.classList.remove('hidden');
+          printBtn.disabled = true;
+          document.body.classList.add('print-blocked');
+        }
+
+        function findLocationIndex(raw) {
+          var code = String(raw || '').trim().toUpperCase();
+          if (!code) return -1;
+          for (var i = 0; i < PARTS.length; i++) {
+            if (String(PARTS[i][0]).toUpperCase() === code) return i;
+          }
+          return -1;
+        }
+
+        function escapeHtml(s) {
+          return String(s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function buildQrSvg(url) {
+          if (typeof window.qrcode !== 'function') {
+            return '<div style="font-size:10px;color:#d92d20;">QR script missing</div>';
+          }
+          var qr = window.qrcode(0, 'M');
+          qr.addData(url);
+          qr.make();
+          return qr.createSvgTag({ scalable: true, margin: 0 });
+        }
+
+        function renderLabels() {
+          if (isPlaceholder) {
+            pagesWrap.innerHTML = '';
+            return;
+          }
+          var normalizedBase = baseUrl.replace(/\/+$/, '') + '/';
+          var mode = modeSelect.value;
+          var filtered = PARTS.filter(function (row, idx) {
+            if (mode === 'single') {
+              return findLocationIndex(singleInput.value) === idx;
+            }
+            if (mode === 'range') {
+              var from = findLocationIndex(fromInput.value);
+              var to = findLocationIndex(toInput.value);
+              if (from < 0 || to < 0) return false;
+              var lo = Math.min(from, to);
+              var hi = Math.max(from, to);
+              return idx >= lo && idx <= hi;
+            }
+            return true;
+          });
+
+          var html = '';
+          for (var i = 0; i < filtered.length; i += 10) {
+            var chunk = filtered.slice(i, i + 10);
+            html += '<div class="a4-page">';
+            for (var j = 0; j < chunk.length; j++) {
+              var r = chunk[j];
+              var qrUrl = normalizedBase + '?loc=' + encodeURIComponent(r[0]);
+              html +=
+                '<div class="label-cell">' +
+                '  <div class="qr-box">' + buildQrSvg(qrUrl) + '</div>' +
+                '  <div class="label-info">' +
+                '    <div class="label-bin">' + escapeHtml(r[0]) + '</div>' +
+                '    <div class="label-name">' + escapeHtml(r[1]) + '</div>' +
+                '    <div class="label-meta">Part ID: ' + escapeHtml(r[3]) + '<br/>Ref: ' + escapeHtml(r[4]) + '<br/>Product: ' + escapeHtml(r[2]) + '</div>' +
+                '  </div>' +
+                '</div>';
+            }
+            html += '</div>';
+          }
+          pagesWrap.innerHTML = html || '<p style="font-weight:600;color:#6b7280;">No matching locations in that range.</p>';
+        }
+
+        modeSelect.addEventListener('change', function () {
+          var m = modeSelect.value;
+          fromInput.classList.toggle('hidden', m !== 'range');
+          toInput.classList.toggle('hidden', m !== 'range');
+          singleInput.classList.toggle('hidden', m !== 'single');
+        });
+
+        document.getElementById('apply-btn').addEventListener('click', renderLabels);
+        printBtn.addEventListener('click', function () {
+          if (isPlaceholder) return;
+          window.print();
+        });
+
+        renderLabels();
+      })();
+    </script>
+  </body>
+</html>
